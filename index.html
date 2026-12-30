@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dobon 每月組隊</title>
+<meta name="claude:search" content="AKB48 Dobon 手機遊戲的每月組隊計算器。勾選每位成員擁有的 1 到 5 星卡，自動算出最少要幾隊才能湊滿 30 位成員，並記錄本月打完的隊伍，可分開存多個遊戲帳號，並能備份匯入。粉紅格紋配撲克牌樣式的隊伍表。Deck planner, team optimizer, card checklist.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#24101b);--ink:light-dark(#3a1027,#ffe9f1);--soft:light-dark(#8a4a68,#dba3bb);--pink:light-dark(#ffd3e2,#5b1f3c);--hot:light-dark(#d81b60,#ff7fab);--on:light-dark(#fff,#2a0817);--card:light-dark(#fff,#351828);--line:light-dark(#f0b4ca,#6d3450);--sun:#ffd84a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "M PLUS Rounded 1c","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2,h3,b{font-weight:800}
+button,input{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;border:2px solid var(--line);border-radius:12px;background:var(--card);padding:4px 14px}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px;box-shadow:0 0 0 2px var(--ink)}
+[hidden]{display:none!important}
+.in{max-width:1240px;margin:auto;padding-inline:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{color:#3a1027;background:repeating-linear-gradient(0deg,#d81b6033 0 14px,#0000 14px 56px),repeating-linear-gradient(90deg,#d81b6033 0 14px,#0000 14px 56px),repeating-linear-gradient(0deg,#ffffffb0 0 2px,#0000 2px 28px),repeating-linear-gradient(90deg,#ffffffb0 0 2px,#0000 2px 28px),#ff9dbd;padding-block:24px}
+.plate{background:#fff;border-radius:20px;padding:18px 20px;display:grid;gap:14px 32px;grid-template-columns:minmax(0,1fr)}
+h1{font-size:clamp(32px,5vw,44px);line-height:1.1}
+.big{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.big b{font-size:60px;line-height:1;color:#d81b60}
+.bar{height:16px;border-radius:9px;background:#ffd3e2;overflow:hidden}.bar i{display:block;height:100%;background:#d81b60}
+.prog{display:flex;justify-content:space-between;gap:12px;font-size:15px;margin-bottom:4px;flex-wrap:wrap}
+@media(min-width:760px){.plate{grid-template-columns:1fr 1fr;align-items:center}}
+</style>
+<header><div class="in"><div class="plate">
+<div><h1>Dobon 每月組隊</h1><p>勾你有的卡，算出最少要排幾隊。</p></div>
+<div><div class="big" aria-live="polite"><span id="lead">還要打</span><b id="k">–</b><span id="unit">隊</span></div>
+<div class="prog"><span id="pt"></span><span id="coin"></span></div><div class="bar"><i id="pb" style="width:0"></i></div></div>
+</div></div></header>
+<style>
+.acc{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:8px;padding-top:16px}
+.acc button{padding:6px 8px;line-height:1.25;overflow-wrap:anywhere}.acc small{display:block;font-size:13px}
+@media(max-width:480px){.acc{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.acc .plus{border-style:dashed}textarea{width:100%;min-height:96px;font:inherit;font-size:16px;color:inherit;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px}
+.say button{display:block;margin-top:8px}
+.tabs{display:flex;gap:8px;position:sticky;top:0;z-index:3;background:var(--bg);padding-block:10px}
+.tabs button{flex:1}[aria-pressed=true],.main{background:var(--hot);color:var(--on);border-color:var(--hot)}
+main{display:grid;gap:32px;padding-block:16px 56px}
+h2{font-size:24px;line-height:1.2}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-block:12px;align-items:center}
+.tools input[type=search],.tools input[type=text]{flex:1 1 160px}
+input[type=search],input[type=text],input[type=number]{min-height:44px;border:2px solid var(--line);border-radius:12px;background:var(--card);padding:4px 12px;font-size:16px}
+input[type=number]{width:80px}label.ck{display:flex;gap:8px;align-items:center;min-height:44px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot)}
+.note{font-size:14px;color:var(--soft)}.say{background:var(--pink);border-radius:14px;padding:12px 14px;margin-block:12px}
+.team{border-top:2px solid var(--line);padding-block:12px}
+.team header,.th{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.c{background:var(--card);border:2px solid var(--line);border-radius:10px;min-height:104px;padding:6px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 2px 0 var(--line)}
+.c small{font-size:13px;color:var(--hot);font-weight:800;line-height:1.2}.c b{font-size:clamp(14px,2.1vw,18px);line-height:1.2;text-align:center}.c b span{display:block}
+.c i{font-style:normal;font-size:13px;color:var(--soft);text-align:right;line-height:1.2}
+.c.no{border-style:dashed;box-shadow:none;background:none}.c.no b{font-weight:500;font-size:13px;color:var(--soft)}
+.done .c{background:var(--pink);box-shadow:none}
+.row,.cols{display:grid;grid-template-columns:minmax(0,1fr) repeat(5,44px);gap:4px;align-items:center}
+.row{padding-block:3px}.cols{position:sticky;top:64px;background:var(--bg);z-index:2;padding-block:6px;border-bottom:2px solid var(--line)}
+.cols button,.s{padding:0;width:44px;font-size:13px;line-height:1.15}.s{font-size:16px}
+.nm{border:0;background:none;text-align:left;padding:2px 0;line-height:1.2;overflow-wrap:anywhere}.nm small{display:block;font-size:13px;color:var(--soft)}
+.nm.pl b{text-decoration:line-through;color:var(--soft)}
+h3{font-size:16px;margin-top:14px;color:var(--hot)}
+.off{opacity:.6}
+@media(max-width:959px){body[data-v=teams] #roster,body[data-v=cards] #teams{display:none}}
+@media(min-width:960px){.tabs{display:none}main{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}.cols{top:0}}
+</style>
+<div class="in"><nav class="acc" id="acc" aria-label="帳號"></nav><div class="say" id="gone" hidden role="status"><span id="gonet"></span><button id="back">復原刪除</button></div><div class="tabs"><button id="v1">填卡</button><button id="v2">看隊伍</button></div>
+<div class="say" id="newm" hidden><span id="newt"></span><button class="main" id="resetall">這些帳號一起開始新月份</button></div>
+<main>
+<section id="roster"><h2 id="h1">我的卡</h2>
+<div class="tools"><label for="an">帳號名稱</label><input type="text" id="an" maxlength="12" style="flex:1 1 140px"><button id="del">刪除帳號</button></div>
+<div class="tools"><input type="search" id="q" placeholder="找成員（漢字或羅馬字）" aria-label="找成員"><button id="undo" disabled>復原</button></div>
+<p class="note">點星數＝有這張卡；點最上面的星數＝整排全選。點名字＝這個月已經打過她了。</p>
+<label class="ck"><input type="checkbox" id="g22">遊戲已加入 22 期，一起排進去（所有帳號）</label>
+<div class="cols" id="cols"></div><div id="list"></div>
+<div class="tools"><input type="text" id="nn" maxlength="20" placeholder="新成員名字" aria-label="新成員名字"><button id="add">新增成員</button></div>
+<p class="note" id="sync" role="status">讀取中…</p>
+<h3>備份與搬家</h3><p class="note">複製後貼到另一台裝置或另一個網址的這一格，再按匯入。匯入會加成新帳號，不會蓋掉已填的資料。</p>
+<div class="tools"><button id="bk">複製全部帳號的備份</button></div>
+<textarea id="bt" aria-label="備份內容" placeholder="把備份貼在這裡" spellcheck="false"></textarea>
+<div class="tools"><button id="im">匯入</button><span class="note" id="bm" role="status"></span></div></section>
+<section id="teams"><h2 id="h2">隊伍</h2>
+<div class="tools"><label for="tg">每月目標</label><input type="number" id="tg" min="1" max="99" inputmode="numeric"><span>人</span><button id="copy">複製隊伍</button><button id="reset">開始新月份</button></div>
+<div class="say" id="hint"></div><div id="tl"></div>
+<p class="note">「＋」版（例如 SR＋）放同一個位置，勾同一格就好。遊戲內最多存 5 組牌組，第 6 隊起要覆蓋打完的那組。</p></section>
+</main></div>
+<script>{
+const RAW=`13期|岩立 沙穂|Saho Iwatate
+15期|福岡 聖菜|Seina Fukuoka
+Team 8|小栗 有以|Yui Oguri;行天 優莉奈|Yurina Gyoten;倉野尾 成美|Narumi Kuranoo;坂川 陽香|Hiyuka Sakagawa;下尾 みう|Miu Shitao;髙橋 彩音|Ayane Takahashi;徳永 羚海|Remi Tokunaga;永野 芹佳|Serika Nagano;橋本 陽菜|Haruna Hashimoto
+Draft 2期|千葉 恵里|Erii Chiba
+16期|黒須 遥香|Haruka Kurosu;長友 彩海|Ayami Nagatomo;武藤 小麟|Orin Muto;山内 瑞葵|Mizuki Yamauchi;山根 涼羽|Suzuha Yamane
+17期|太田 有紀|Yuki Ota;佐藤 綺星|Airi Sato;橋本 恵理子|Eriko Hashimoto;畠山 希美|Nozomi Hatakeyama;平田 侑希|Yuki Hirata;布袋 百椛|Moka Hotei;正鋳 真優|Mayuu Masai;水島 美結|Miyuu Mizushima;山﨑 空|Sora Yamazaki
+18期|秋山 由奈|Yuna Akiyama;新井 彩永|Sae Arai;工藤 華純|Kasumi Kudo;久保 姫菜乃|Hinano Kubo;迫 由芽実|Yumemi Sako;成田 香姫奈|Kohina Narita;八木 愛月|Azuki Yagi;山口 結愛|Yui Yamaguchi
+19期|伊藤 百花|Momoka Ito;奥本 カイリ|Kairi Okumoto;川村 結衣|Yui Kawamura
+20期研究生|大賀 彩姫|Saki Oga;近藤 沙樹|Saki Kondo;丸山 ひなた|Hinata Maruyama
+21期研究生|髙橋 舞桜|Mao Takahashi;田中 沙友利|Sayuri Tanaka;牧戸 愛茉|Ema Makito;森川 優|Yu Morikawa;渡邉 葵心|Kiko Watanabe
+22期研究生|大西 ゆな|Yuna Oonishi;長谷川 百々花|Momoka Hasegawa;前田 衣澄|Izumi Maeda;山内 利乃明|Rinoa Yamauchi`;
+const BASE=RAW.split('\n').flatMap(l=>{const i=l.indexOf('|'),g=l.slice(0,i);return l.slice(i+1).split(';').map(x=>{const[n,r]=x.split('|');return{id:r.toLowerCase().replace(' ','-'),n,r,g}})});
+const TIER=['N','R','SR','UR','SEC'];
+/*SOLVER*/
+// cand: [{id,b}]，b 是 5 bit 的持卡狀態。找最小隊數 k：每種星數最多用 k 次，且能排進 need 人。
+function match(cand,need,k){
+  const load=[[],[],[],[],[]],own=new Map(cand.map(c=>[c.id,c.b]));let n=0,stuck=0;
+  for(const c of cand){ if(n>=need)break;
+    const from=Array(5).fill(null),seen=Array(5).fill(false),q=[];
+    const push=(b,via)=>{for(let t=0;t<5;t++)if(b>>t&1&&!seen[t]){seen[t]=true;from[t]=via;q.push(t)}};
+    push(c.b,{id:c.id,t:-1});let end=-1;
+    while(q.length){const t=q.shift();if(load[t].length<k){end=t;break}for(const id of load[t])push(own.get(id),{id,t})}
+    if(end<0){seen.forEach((s,t)=>{if(s)stuck|=1<<t});continue}
+    for(let t=end;t>=0;){const f=from[t];if(f.t>=0)load[f.t].splice(load[f.t].indexOf(f.id),1);load[t].push(f.id);t=f.t}
+    n++;
+  }
+  return{load,n,stuck};
+}
+function solve(all,want){
+  const pop=b=>[0,1,2,3,4].filter(t=>b>>t&1).length;
+  const cand=all.filter(c=>c.b).sort((a,b)=>pop(a.b)-pop(b.b));
+  const need=Math.min(Math.max(want,0),cand.length);
+  if(!need)return{teams:[],k:0,need,have:cand.length};
+  let k=Math.ceil(need/5),r;while((r=match(cand,need,k)).n<need)k++;
+  const teams=Array.from({length:k},(_,i)=>r.load.map(l=>l[i]||null));
+  const out={teams,k,need,have:cand.length};
+  if((k-1)*5>=need){const p=match(cand,need,k-1);out.lack=need-p.n;out.stuck=p.stuck}
+  return out;
+}
+/*END*/
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const now=()=>{const d=new Date;return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const fresh=()=>({name:'',cards:{},solo:[],done:[],target:30,g22:false,custom:[],month:now(),plan:[],t:0});
+// 每個帳號一份存檔，META 記錄有哪些帳號。dobon、dobon-2… 是舊版的存檔位置，不能改名
+const box=(id,key,S)=>{const a={id,key,S,base:0,hist:[],ref:null,ready:false,busy:false,again:false,msg:'讀取中…'};
+  try{const x=JSON.parse(localStorage.getItem(key));if(x&&x.S){a.S={...S,...x.S};a.base=x.base||0}}catch{}return a};
+let store=null,storeOff=0;const pool=new Map,acct=id=>{if(!pool.has(id)){const a=box(id,id.replace(/^dobon/,'dobon-v1'),fresh());pool.set(id,a);if(store)link(a);else if(storeOff)a.msg=C.msg}return pool.get(id)};
+const META=box('dobon-list','dobon-list',{ids:window.claude?.use?['dobon',...[2,3,4,5,6].map(n=>'dobon-'+n)]:['dobon'],t:0});
+let A=META.S.ids.map(acct),C=A[0];
+try{const c=localStorage.getItem('dobon-cur');C=A.find(a=>a.id===c)||C}catch{}
+let S=C.S;const setS=(a,v)=>{a.S=v;if(a===C)S=v};
+const relist=()=>{A=META.S.ids.map(acct);if(!A.includes(C)){C=A[0];S=C.S}};
+const setIds=ids=>{META.S={...META.S,ids};relist();save(META)};
+const label=a=>a.S.name||'帳號 '+(/^dobon-(\d)$/.exec(a.id)?.[1]||1),hasCards=s=>Object.values(s.cards).some(Boolean);
+const members=(s=S)=>[...BASE,...s.custom.map(c=>({id:c.id,n:c.n,r:'',g:'自己新增'}))];
+const active=(m,s=S)=>s.g22||!m.g.startsWith('22');
+const played=(s=S)=>new Set([...s.solo,...s.done.flatMap(d=>d.c).filter(Boolean)]);
+const calc=(s=S)=>{const p=played(s);return solve(members(s).filter(m=>active(m,s)&&!p.has(m.id)).map(m=>({id:m.id,b:s.cards[m.id]||0})),s.target-p.size)};
+const stale=a=>a.S.month!==now()&&played(a.S).size>0;
+const keep=a=>{try{localStorage.setItem(a.key,JSON.stringify({S:a.S,base:a.base}))}catch{}};
+// 每次改動：存復原點、重排、存檔。fn 收到該帳號的資料
+function edit(fn,replan=true,list=[C]){
+  for(const a of list){a.hist.push(JSON.stringify(a.S));if(a.hist.length>40)a.hist.shift();
+    if(!played(a.S).size)a.S.month=now();
+    fn(a.S);if(replan)a.S.plan=calc(a.S).teams.map(c=>({c}));save(a)}
+  draw()}
+function save(a){a.S.t=Math.max(Date.now(),a.S.t+1);keep(a);push(a)}
+const say=(a,m)=>{a.msg=m;$('sync').textContent=C.msg};
+async function push(a){
+  if(!a.ref||!a.ready)return;if(a.busy){a.again=true;return}
+  a.busy=true;const t=a.S.t;say(a,'儲存中…');
+  try{await a.ref.set(JSON.parse(JSON.stringify(a.S)));a.base=t;keep(a);say(a,SAVED)}
+  catch{say(a,'雲端暫時存不進去，先存在這台裝置。')}
+  a.busy=false;if(a.again){a.again=false;push(a)}
+}
+const SAVED='已存到你的 Claude 帳號，手機和電腦會同步。';
+function pick(a){C=a;S=a.S;try{localStorage.setItem('dobon-cur',a.id)}catch{}draw()}
+const nameHTML=n=>n.split(' ').map(x=>'<span>'+esc(x)+'</span>').join('');
+function draw(){
+  const all=members(),by=new Map(all.map(m=>[m.id,m])),p=played(),r=calc(),q=$('q').value.trim().toLowerCase().replace(/\s/g,'');
+  $('undo').disabled=!C.hist.length;$('sync').textContent=C.msg;
+  $('h1').textContent=label(C)+' 的卡';$('h2').textContent=label(C)+' 的隊伍';if(document.activeElement!==$('an'))$('an').value=label(C);
+  const af=document.activeElement?.id;$('del').disabled=A.length<2;$('acc').innerHTML=A.map((a,i)=>{const pl=played(a.S).size;return`<button id="a-${i}" data-a="${i}" aria-pressed="${a===C}"><b>${esc(label(a))}</b><small>${!hasCards(a.S)?'還沒填卡':pl>=a.S.target?'本月完成':`還要 ${calc(a.S).k} 隊`}</small></button>`}).join('')+'<button class="plus" id="a-new" data-new="1">＋ 新增帳號</button>';if(af&&/^a-/.test(af))$(af)?.focus({preventScroll:true});
+  $('g22').checked=S.g22;if(document.activeElement!==$('tg'))$('tg').value=S.target;
+  const left=Math.max(S.target-p.size,0),any=hasCards(S);
+  $('lead').textContent=left?(any?'還要打':'先勾卡片'):'本月完成！';$('k').textContent=left?(any?r.k:''):'';$('unit').textContent=left&&any?'隊':'';
+  $('pt').textContent=`已打 ${p.size}／${S.target} 人`;$('coin').textContent=`已拿 ${(Math.min(p.size,S.target)*100).toLocaleString()} 金幣`;$('pb').style.width=Math.min(100,p.size/S.target*100)+'%';
+  const old=A.filter(stale);$('newm').hidden=!old.length;$('newt').textContent=`換月了！${old.map(label).join('、')} 還是上個月的進度。清空後卡片會保留。`;
+  // 名單
+  let h='',g='';
+  for(const m of all){if(q&&!(m.n+m.r).toLowerCase().replace(/\s/g,'').includes(q))continue;
+    if(m.g!==g){g=m.g;h+=`<h3>${esc(g)}${active(m)?'':'（先卡位，還沒算進隊伍）'}</h3>`}
+    const b=S.cards[m.id]||0,pl=p.has(m.id),id=esc(m.id);
+    h+=`<div class="row${active(m)?'':' off'}"><button class="nm${pl?' pl':''}" id="n-${id}" data-n="${id}" aria-pressed="${pl}" style="${pl?'background:none;color:inherit':''}"><b lang="ja">${esc(m.n)}</b><small>${pl?'本月已打':esc(m.r)}</small></button>${TIER.map((t,i)=>`<button class="s" id="s-${id}-${i}" data-s="${id}" data-i="${i}" aria-pressed="${!!(b>>i&1)}" aria-label="${esc(m.n)} ${i+1} 星 ${t}">${i+1}</button>`).join('')}</div>`}
+  const f=document.activeElement?.id;$('list').innerHTML=h||'<p class="say">找不到這位成員。</p>';if(f&&/^[ns]-/.test(f))$(f)?.focus({preventScroll:true});
+  // 提示
+  let s='';
+  if(!any)s='還沒有卡片。先在「我的卡」勾星數，隊伍會自動排出來。';
+  else if(!left)s='目標人數已達成，下個月再按「開始新月份」。';
+  else{ if(r.have<left)s=`有卡又還沒打的成員只有 ${r.have} 人，離目標還差 ${left-r.have} 人，要先抽到其他成員的卡。`;
+    if(r.lack){const st=[0,1,2,3,4].filter(t=>r.stuck>>t&1),ot=[0,1,2,3,4].filter(t=>!(r.stuck>>t&1));
+      s+=` ${r.k} 隊已經是最少。卡在很多成員只有 ${st.map(t=>'★'+(t+1)).join('、')}；想少一隊，至少要再有 ${r.lack} 位這樣的成員抽到 ${ot.map(t=>'★'+(t+1)).join('或')}。`}
+    else if(r.k)s+=` ${r.k} 隊已經是最少，${r.need} 人每隊 5 人也不可能更少。`}
+  $('hint').textContent=s.trim();
+  const card=(id,i)=>{const m=id&&by.get(id);return`<div class="c${m?'':' no'}"><small>★${i+1}<br>${TIER[i]}</small><b lang="ja">${m?nameHTML(m.n):id?'已刪除':'空位<br>隨意'}</b><i>${m?esc(m.g.replace('研究生','')):''}</i></div>`};
+  const team=(d,i,done,x)=>`<div class="team${done?' done':''}"><div class="th"><b>第 ${i+1} 隊${done?'・已打完':''}</b><button id="${done?'u':'d'}-${x}" data-${done?'u':'d'}="${x}">${done?'取消':'打完了'}</button></div><div class="cards">${d.c.map(card).join('')}</div></div>`;
+  const blank=!any?[{c:[null,null,null,null,null]}]:[];
+  $('tl').innerHTML=[...S.plan,...blank].map((d,i)=>blank.length?`<div class="team"><div class="cards">${d.c.map(card).join('')}</div></div>`:team(d,S.done.length+i,false,i)).join('')+S.done.map((d,i)=>team(d,i,true,i)).join('');
+  $('copy').disabled=!S.plan.length;
+}
+$('cols').innerHTML='<span class="note">成員</span>'+TIER.map((t,i)=>`<button id="c-${i}" data-c="${i}" aria-label="整排 ${i+1} 星">★${i+1}<br>${t}</button>`).join('');
+const view=v=>{document.body.dataset.v=v;$('v1').setAttribute('aria-pressed',v==='cards');$('v2').setAttribute('aria-pressed',v==='teams')};
+$('v1').onclick=()=>view('cards');$('v2').onclick=()=>view('teams');
+$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.s)edit(S=>{S.cards[b.dataset.s]=(S.cards[b.dataset.s]||0)^1<<b.dataset.i});
+  else{const id=b.dataset.n;edit(S=>{if(played(S).has(id)){S.solo=S.solo.filter(x=>x!==id);S.done=S.done.map(d=>({c:d.c.map(x=>x===id?null:x)})).filter(d=>d.c.some(Boolean))}else S.solo.push(id)})}};
+$('cols').onclick=e=>{const b=e.target.closest('button');if(!b)return;const bit=1<<b.dataset.c;edit(S=>{const ms=members(S).filter(m=>active(m,S)),full=ms.every(m=>(S.cards[m.id]||0)&bit);for(const m of ms)S.cards[m.id]=full?(S.cards[m.id]||0)&~bit:(S.cards[m.id]||0)|bit})};
+$('tl').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.d)edit(S=>S.done.push(S.plan.splice(+b.dataset.d,1)[0]),false);
+  else edit(S=>S.done.splice(+b.dataset.u,1))};
+$('undo').onclick=()=>{if(!C.hist.length)return;const t=S.t;setS(C,{...fresh(),...JSON.parse(C.hist.pop())});S.t=t;save(C);draw()};
+$('g22').onchange=e=>edit(S=>{S.g22=e.target.checked},true,A);
+$('tg').onchange=e=>{const v=Math.round(+e.target.value);if(v>=1&&v<=99)edit(S=>{S.target=v});e.target.value=S.target};
+$('q').oninput=draw;
+$('add').onclick=()=>{const n=$('nn').value.trim();if(!n)return;const id='x'+Date.now().toString(36);edit(S=>S.custom.push({id,n}),true,A);$('nn').value=''};
+// 新增、刪除帳號
+let seq=0;const make=(v,push=true)=>{const a=acct('dobon-'+Date.now().toString(36)+(seq++).toString(36)+Math.random().toString(36).slice(2,5));
+  const used=new Set(A.map(label));let n=1;while(used.has('帳號 '+n))n++;
+  setS(a,JSON.parse(JSON.stringify({...fresh(),...v,name:v.name||'帳號 '+n})));a.S.plan=calc(a.S).teams.map(c=>({c}));save(a);if(push)setIds([...META.S.ids,a.id]);return a};
+let gone=null,gt;
+$('del').onclick=()=>{if(A.length<2)return;gone={id:C.id,at:A.indexOf(C)};$('gonet').textContent=`已刪除「${label(C)}」。`;setIds(META.S.ids.filter(x=>x!==C.id));pick(C);$('gone').hidden=false;clearTimeout(gt);gt=setTimeout(()=>{$('gone').hidden=true},30000)};
+$('back').onclick=()=>{if(!gone)return;const ids=META.S.ids.filter(x=>x!==gone.id);ids.splice(gone.at,0,gone.id);setIds(ids);pick(acct(gone.id));gone=null;$('gone').hidden=true};
+// 備份：匯入的內容逐欄檢查，只收認得的格式
+const clean=x=>{const str=(v,n)=>typeof v==='string'?v.slice(0,n):'',o=fresh();o.name=str(x.name,12);
+  for(const[k,v]of Object.entries(x.cards||{}).slice(0,300))if(/^[a-z0-9-]{1,40}$/.test(k)&&Number.isInteger(v))o.cards[k]=v&31;
+  const idOk=v=>typeof v==='string'&&/^[a-z0-9-]{1,40}$/.test(v);
+  o.solo=(Array.isArray(x.solo)?x.solo:[]).filter(idOk);
+  o.done=(Array.isArray(x.done)?x.done:[]).filter(d=>Array.isArray(d?.c)).map(d=>({c:[0,1,2,3,4].map(i=>idOk(d.c[i])?d.c[i]:null)}));
+  o.custom=(Array.isArray(x.custom)?x.custom:[]).filter(c=>idOk(c?.id)&&str(c.n,20)).map(c=>({id:c.id,n:str(c.n,20)}));
+  const t=Math.round(+x.target);if(t>=1&&t<=99)o.target=t;o.g22=x.g22===true;if(/^\d{4}-\d\d$/.test(x.month))o.month=x.month;return o};
+$('bk').onclick=async()=>{const tx=JSON.stringify({app:'dobon',accounts:A.map(a=>({...a.S,name:label(a),plan:undefined,t:undefined}))});
+  try{await navigator.clipboard.writeText(tx);$('bm').textContent=`已複製 ${A.length} 個帳號。`}catch{$('bt').value=tx;$('bt').select();$('bm').textContent='無法自動複製，請從上面這格手動複製。'}};
+$('im').onclick=()=>{let l;try{const x=JSON.parse($('bt').value);if(x.app!=='dobon'||!Array.isArray(x.accounts))throw 0;l=x.accounts.filter(y=>y&&typeof y==='object').slice(0,50).map(clean)}catch{$('bm').textContent='這段不是完整的備份，請重新複製一次。';return}
+  if(!l.length){$('bm').textContent='備份裡沒有帳號。';return}
+  const old=A.filter(a=>hasCards(a.S)||a.S.name||a.S.custom.length||played(a.S).size).map(a=>a.id),add=l.map(v=>make(v,false));
+  setIds([...old,...add.map(a=>a.id)]);pick(add[0]);$('bt').value='';$('bm').textContent=`已匯入 ${l.length} 個帳號。`};
+const clear=S=>{S.solo=[];S.done=[];S.month=now()};$('resetall').onclick=()=>edit(clear,true,A.filter(stale));
+$('acc').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.new){const a=make({g22:S.g22,custom:S.custom});pick(a);view('cards');$('an').focus();$('an').select()}else pick(A[b.dataset.a])};
+$('an').onchange=e=>{const v=e.target.value.trim();edit(S=>{S.name=v},false);e.target.value=label(C)};
+$('reset').onclick=()=>{edit(clear);$('hint').textContent='進度已清空，卡片都還在。按錯了可以到「我的卡」按「復原」。'};
+$('copy').onclick=async()=>{const by=new Map(members().map(m=>[m.id,m.n.replace(' ','')]));
+  const tx=S.plan.map((d,i)=>`第${S.done.length+i+1}隊\n`+d.c.map((x,t)=>`★${t+1} ${x?by.get(x)||'已刪除':'空位'}`).join('\n')).join('\n\n');
+  try{await navigator.clipboard.writeText(tx);$('copy').textContent='已複製'}catch{$('copy').textContent='無法複製'}setTimeout(()=>$('copy').textContent='複製隊伍',1500)};
+view(hasCards(S)?'teams':'cards');draw();
+const local=a=>{if(!a.ready)say(a,'只存在這台裝置的瀏覽器。換裝置請用下面的備份。')},off=()=>{storeOff=1;[META,...pool.values()].forEach(local)};
+function link(a){a.ref=store(a.id);a.ref.onSnapshot(sn=>{
+  if(sn.metadata?.fromCache||a.busy)return;a.ready=true;
+  if(sn.exists){const d=JSON.parse(JSON.stringify(sn.data()));
+    if(d.t===a.base&&a.S.t>a.base)return push(a);
+    if(d.t!==a.S.t){if(a===META){if(Array.isArray(d.ids)&&d.ids.length){META.S=d;relist()}}else{setS(a,{...fresh(),...d});a.hist=[]}draw()}
+    a.base=d.t;keep(a);say(a,SAVED)}
+  else if(a.S.t)push(a);else say(a,'改了就會自動存到你的 Claude 帳號。')},()=>{a.ready=false;local(a)})}
+(async()=>{
+  const tm=setTimeout(off,10000);
+  try{const c=window.claude;if(!c?.use)return off();
+    const[db,user]=await Promise.all([c.use('db'),c.use('user')]);if(!db||!user)return off();
+    const uid=await user.id();if(!uid)return off();
+    store=id=>db.doc('data/users/'+uid+'/'+id);[META,...pool.values()].forEach(link);
+  }catch{off()}
+})();
+}</script></body></html>
